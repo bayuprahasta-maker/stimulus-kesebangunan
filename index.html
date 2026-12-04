@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualisasi Interaktif Kesebangunan & Simulasi GeoGebra</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        /* Grid background ala GeoGebra */
+        .geogebra-grid {
+            background-color: #ffffff;
+            background-image: 
+                linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+                linear-gradient(to bottom, #e2e8f0 1px, transparent 1px),
+                linear-gradient(to right, #f1f5f9 1px, transparent 1px),
+                linear-gradient(to bottom, #f1f5f9 1px, transparent 1px);
+            background-size: 40px 40px, 40px 40px, 10px 10px, 10px 10px;
+            background-position: -1px -1px;
+        }
+        canvas {
+            touch-action: none;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .tab-active {
+            background-color: #2563eb;
+            color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+        }
+        .tab-inactive {
+            background-color: #ffffff;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+        .tab-inactive:hover {
+            background-color: #f1f5f9;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold text-xl shadow-md">
+                    △□
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900">Eksplorasi Kesebangunan Geometri</h1>
+                    <p class="text-xs sm:text-sm text-slate-500">Visualisasi Stimulus 1–3 & Simulasi Manipulasi Ala GeoGebra</p>
+                </div>
+            </div>
+            
+            <!-- Navigation Tabs -->
+            <nav class="flex flex-wrap justify-center gap-2" id="nav-tabs">
+                <button onclick="switchTab('stim1')" id="btn-stim1" class="tab-active px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">Stimulus 1</button>
+                <button onclick="switchTab('stim2')" id="btn-stim2" class="tab-inactive px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">Stimulus 2</button>
+                <button onclick="switchTab('stim3')" id="btn-stim3" class="tab-inactive px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">Stimulus 3</button>
+                <button onclick="switchTab('geogebra')" id="btn-geogebra" class="tab-inactive px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Simulasi GeoGebra (Langkah 1-7)
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- ==================== STIMULUS 1 ==================== -->
+        <section id="view-stim1" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Visual Area -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                    <span class="font-semibold text-slate-700 text-sm">Kanvas Visualisasi: Dua Persegi Panjang</span>
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-medium text-slate-600 flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" id="stim1-overlay" onchange="drawStim1()" class="rounded text-blue-600 focus:ring-blue-500">
+                            Tumpuk Bangun A ke B
+                        </label>
+                    </div>
+                </div>
+                <div class="relative w-full h-80 sm:h-96 geogebra-grid">
+                    <canvas id="canvas-stim1"></canvas>
+                </div>
+                <div class="p-4 bg-blue-50/60 border-t border-blue-100 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <span class="text-xs font-semibold text-blue-900 whitespace-nowrap">Faktor Skala (k):</span>
+                        <input type="range" id="stim1-scale" min="0.5" max="2.5" step="0.1" value="2" oninput="drawStim1()" class="w-full sm:w-40 accent-blue-600">
+                        <span id="stim1-scale-val" class="text-xs font-bold bg-blue-600 text-white px-2 py-0.5 rounded">2.0x</span>
+                    </div>
+                    <button onclick="document.getElementById('stim1-scale').value=2; drawStim1();" class="text-xs text-blue-600 hover:text-blue-800 font-medium underline">Reset ke Soal (2x)</button>
+                </div>
+            </div>
+
+            <!-- Analysis & Answers -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="inline-block px-2.5 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-md">STIMULUS 1</span>
+                        <button onclick="toggleAnswer('ans-stim1', this)" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">👁 Tampilkan Pembahasan</button>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900 mb-2">Stimulus 1 – Dua Persegi Panjang</h2>
+                    <p class="text-sm text-slate-600 mb-4">Bangun A berukuran <strong>4 cm × 2 cm</strong> dan Bangun B berukuran <strong>8 cm × 4 cm</strong>.</p>
+                    
+                    <div class="space-y-3 text-sm">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="font-semibold text-slate-800">1. Apakah sudutnya sama?</p>
+                            <p class="ans-stim1 hidden text-slate-600 mt-1.5 pt-1.5 border-t border-slate-200"><strong>Ya, sama besar.</strong> Semua titik sudut pada persegi panjang A dan B merupakan sudut siku-siku (<strong>90°</strong>).</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="font-semibold text-slate-800">2. Bagaimana perbandingan panjang dan lebarnya?</p>
+                            <p class="ans-stim1 hidden text-slate-600 mt-1.5 pt-1.5 border-t border-slate-200">
+                                Panjang: <code class="bg-white px-1.5 py-0.5 rounded border">4 : 8 = 1 : 2</code><br>
+                                Lebar: <code class="bg-white px-1.5 py-0.5 rounded border">2 : 4 = 1 : 2</code><br>
+                                Perbandingan sisi-sisi yang bersesuaian bernilai <strong>sama (senilai)</strong>.
+                            </p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="font-semibold text-slate-800">3. Apakah B dapat diperoleh dari pembesaran A?</p>
+                            <p class="ans-stim1 hidden text-slate-600 mt-1.5 pt-1.5 border-t border-slate-200"><strong>Ya.</strong> Bangun B adalah hasil dilatasi (pembesaran) Bangun A dengan <strong>faktor skala k = 2</strong> pada semua sisinya.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== STIMULUS 2 ==================== -->
+        <section id="view-stim2" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Visual Area -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                    <span class="font-semibold text-slate-700 text-sm">Kanvas Visualisasi: Dua Segitiga Siku-Siku</span>
+                    <label class="text-xs font-medium text-slate-600 flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="stim2-angles" checked onchange="drawStim2()" class="rounded text-blue-600 focus:ring-blue-500">
+                        Tampilkan Besar Sudut
+                    </label>
+                </div>
+                <div class="relative w-full h-80 sm:h-96 geogebra-grid">
+                    <canvas id="canvas-stim2"></canvas>
+                </div>
+                <div class="p-4 bg-indigo-50/60 border-t border-indigo-100 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <span class="text-xs font-semibold text-indigo-900 whitespace-nowrap">Perbesaran Segitiga A:</span>
+                        <input type="range" id="stim2-scale" min="1" max="2.5" step="0.1" value="2" oninput="drawStim2()" class="w-full sm:w-40 accent-indigo-600">
+                        <span id="stim2-scale-val" class="text-xs font-bold bg-indigo-600 text-white px-2 py-0.5 rounded">2.0x</span>
+                    </div>
+                    <button onclick="document.getElementById('stim2-scale').value=2; drawStim2();" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium underline">Reset ke Soal (2x)</button>
+                </div>
+            </div>
+
+            <!-- Analysis & Answers -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="inline-block px-2.5 py-1 bg-indigo-100 text-indigo-800 text-xs font-bold rounded-md">STIMULUS 2</span>
+                        <button onclick="toggleAnswer('ans-stim2', this)" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">👁 Tampilkan Pembahasan</button>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900 mb-2">Stimulus 2 – Dua Segitiga</h2>
+                    <p class="text-sm text-slate-600 mb-4">Segitiga A bersisi <strong>3, 4, 5 cm</strong> dan Segitiga B bersisi <strong>6, 8, 10 cm</strong>.</p>
+                    
+                    <div class="space-y-3 text-sm">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="font-semibold text-slate-800">1. Apakah ukuran lebih besar selalu berarti bentuk berbeda?</p>
+                            <p class="ans-stim2 hidden text-slate-600 mt-1.5 pt-1.5 border-t border-slate-200"><strong>Tidak.</strong> Ukuran yang lebih besar tidak mengubah bentuk selama perbesarannya proporsional di setiap sisinya (sudut-sudutnya tidak berubah).</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="font-semibold text-slate-800">2. Apa yang terjadi pada setiap sisi jika A diperbesar?</p>
+                            <p class="ans-stim2 hidden text-slate-600 mt-1.5 pt-1.5 border-t border-slate-200">Setiap sisi Segitiga A dikalikan faktor skala yang sama (<strong>k = 2</strong>):<br>
+                            • 3 cm × 2 = <strong>6 cm</strong><br>
+                            • 4 cm × 2 = <strong>8 cm</strong><br>
+                            • 5 cm × 2 = <strong>10 cm</strong></p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="font-semibold text-slate-800">3. Bagaimana hubungan kedua segitiga?</p>
+                            <p class="ans-stim2 hidden text-slate-600 mt-1.5 pt-1.5 border-t border-slate-200">Keduanya <strong>sebangun</strong> karena perbandingan semua sisi bersesuaian sama (<code class="bg-white px-1 rounded border">3:6 = 4:8 = 5:10 = 1:2</code>) dan sudut bersesuaian sama besar (90°, 53.1°, 36.9°).</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== STIMULUS 3 ==================== -->
+        <section id="view-stim3" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Visual Area -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                    <span class="font-semibold text-slate-700 text-sm">Kanvas Visualisasi: Perubahan Tidak Proporsional</span>
+                    <span class="text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">Rasio Berubah!</span>
+                </div>
+                <div class="relative w-full h-80 sm:h-96 geogebra-grid">
+                    <canvas id="canvas-stim3"></canvas>
+                </div>
+                <div class="p-4 bg-rose-50/60 border-t border-rose-100 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <span class="text-xs font-semibold text-rose-900 whitespace-nowrap">Ubah Panjang B saja:</span>
+                        <input type="range" id="stim3-length" min="3" max="10" step="0.5" value="6" oninput="drawStim3()" class="w-full sm:w-40 accent-rose-600">
+                        <span id="stim3-length-val" class="text-xs font-bold bg-rose-600 text-white px-2 py-0.5 rounded">6 cm</span>
+                    </div>
+                    <button onclick="document.getElementById('stim3-length').value=6; drawStim3();" class="text-xs text-rose-600 hover:text-rose-800 font-medium underline">Reset ke Soal (6 cm)</button>
+                </div>
+            </div>
+
+            <!-- Analysis & Answers -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="inline-block px-2.5 py-1 bg-rose-100 text-rose-800 text-xs font-bold rounded-md">STIMULUS 3</span>
+                        <button onclick="toggleAnswer('ans-stim3', this)" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">👁 Tampilkan Pembahasan</button>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900 mb-2">Stimulus 3 – Dua Persegi Panjang</h2>
+                    <p class="text-sm text-slate-600 mb-4">Bangun A berukuran <strong>4 cm × 2 cm</strong> dan Bangun B berukuran <strong>6 cm × 2 cm</strong>.</p>
+                    
+                    <div class="space-y-3 text-sm">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="font-semibold text-slate-800">1. Apa perbedaan kedua bangun?</p>
+                            <p class="ans-stim3 hidden text-slate-600 mt-1.5 pt-1.5 border-t border-slate-200">Bangun B lebih panjang 2 cm dari A, sedangkan lebarnya tetap (2 cm). Akibatnya <strong>proporsi bentuknya berubah</strong> (Bangun B tampak lebih lonjong/memanjang).</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                            <p class="font-semibold text-slate-800">2. Apakah perubahan panjang tanpa perubahan lebar mempertahankan bentuk?</p>
+                            <p class="ans-stim3 hidden text-slate-600 mt-1.5 pt-1.5 border-t border-slate-200"><strong>Tidak.</strong> Mengubah satu dimensi saja merusak kesebandingan sisi:<br>
+                            • Perbandingan panjang: <code class="bg-white px-1.5 py-0.5 rounded border">4 : 6 = 2 : 3</code><br>
+                            • Perbandingan lebar: <code class="bg-white px-1.5 py-0.5 rounded border">2 : 2 = 1 : 1</code><br>
+                            Karena <code class="text-rose-600 font-bold">2/3 ≠ 1/1</code>, bentuk tidak dipertahankan (<strong>tidak sebangun</strong>).</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SIMULASI GEOGEBRA (LANGKAH 1-7) ==================== -->
+        <section id="view-geogebra" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Interactive GeoGebra Canvas -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                <!-- Toolbar ala GeoGebra -->
+                <div class="p-3 border-b border-slate-200 bg-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button onclick="setGgbMode('move')" id="tool-move" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm flex items-center gap-1">
+                            <span>↖</span> Move / Geser Titik (Langkah 3 & 7)
+                        </button>
+                        <button onclick="ggbUniformScale(1.25)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">
+                            🔍 Skala Sama ×1.25 (Langkah 4)
+                        </button>
+                        <button onclick="ggbStretchLength()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">
+                            ↔ Ubah Panjang Saja (Langkah 5)
+                        </button>
+                        <button onclick="ggbDuplicate()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">
+                            ❐ Salin & Geser (Langkah 6)
+                        </button>
+                    </div>
+                    <button onclick="resetGgb()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100">
+                        ↺ Reset Kanvas
+                    </button>
+                </div>
+
+                <!-- Live Status Banner -->
+                <div id="ggb-status-bar" class="px-4 py-2 bg-emerald-50 border-b border-emerald-200 text-emerald-800 text-xs font-medium flex flex-wrap justify-between items-center gap-2">
+                    <span id="ggb-status-text">Bangun Awal (ABCD) siap dimanipulasi. Tarik titik sudut biru dengan mouse/sentuhan!</span>
+                    <span id="ggb-relation-badge" class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold">KONGRUEN & SEBANGUN</span>
+                </div>
+
+                <!-- Canvas -->
+                <div class="relative w-full h-96 sm:h-[450px] geogebra-grid">
+                    <canvas id="canvas-ggb"></canvas>
+                    <div class="absolute bottom-3 left-3 bg-white/90 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-200 text-[11px] text-slate-600 shadow-sm pointer-events-none">
+                        <strong>Petunjuk:</strong> Klik & seret titik <strong>A, B, C, D</strong> (warna biru) atau titik salinan <strong>A', B', C', D'</strong> (warna hijau). Garis putus-putus abu-abu adalah bangun referensi awal.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Checklist Langkah 1-7 -->
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <!-- Panduan Cara Membuka GeoGebra -->
+                    <div class="mb-4 p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 text-xs">
+                        <div class="font-bold text-blue-900 flex items-center gap-1.5 mb-1.5">
+                            <span>🌐</span> Cara Membuka GeoGebra (Asli)
+                        </div>
+                        <ol class="list-decimal list-inside space-y-1 text-blue-800 leading-relaxed">
+                            <li>Buka peramban (Chrome/Edge/Safari) dan kunjungi <a href="https://www.geogebra.org/classic" target="_blank" rel="noopener noreferrer" class="underline font-bold hover:text-blue-600">geogebra.org/classic</a> atau <a href="https://www.geogebra.org/geometry" target="_blank" rel="noopener noreferrer" class="underline font-bold hover:text-blue-600">geogebra.org/geometry</a>.</li>
+                            <li><strong>Alternatif HP/Tablet:</strong> Unduh aplikasi <em>GeoGebra Geometry</em> atau <em>GeoGebra Classic</em> di Play Store / App Store.</li>
+                            <li>Pastikan tampilan <strong>Grid (Kisi-kisi)</strong> aktif (klik ikon roda gigi ⚙ → <em>Show Grid</em>) agar mudah mengukur panjang sisi.</li>
+                        </ol>
+                    </div>
+
+                    <h2 class="text-base font-bold text-slate-900 mb-1">Panduan Langkah GeoGebra</h2>
+                    <p class="text-xs text-slate-500 mb-4">Klik setiap langkah di bawah untuk mencobanya langsung di kanvas:</p>
+                    
+                    <div class="space-y-2 text-xs">
+                        <div onclick="resetGgb()" class="p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 cursor-pointer transition">
+                            <span class="font-bold text-blue-600">Langkah 1–2:</span> Buka kanvas & buat persegi panjang dari 4 titik sudut (A, B, C, D).
+                        </div>
+                        <div onclick="highlightStep3()" class="p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 cursor-pointer transition">
+                            <span class="font-bold text-blue-600">Langkah 3:</span> Gunakan alat <em>Move</em>, tarik salah satu titik atau geser bangun di kanvas.
+                        </div>
+                        <div onclick="ggbUniformScale(1.3)" class="p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 cursor-pointer transition">
+                            <span class="font-bold text-emerald-600">Langkah 4:</span> Ubah panjang & lebar dengan <strong>faktor skala sama</strong> → Bentuk tetap (<em>Sebangun</em>).
+                        </div>
+                        <div onclick="ggbStretchLength()" class="p-2.5 rounded-xl border border-slate-200 hover:border-rose-400 hover:bg-rose-50/40 cursor-pointer transition">
+                            <span class="font-bold text-rose-600">Langkah 5:</span> Ubah <strong>panjang saja</strong> tanpa lebar → Bentuk berubah/lonjong (<em>Tidak Sebangun</em>).
+                        </div>
+                        <div onclick="ggbDuplicate()" class="p-2.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 cursor-pointer transition">
+                            <span class="font-bold text-indigo-600">Langkah 6:</span> Buat <strong>salinan bangun</strong> lalu geser ke kanan/kiri/atas/bawah/diagonal → Ukuran & bentuk tetap (<em>Kongruen</em>).
+                        </div>
+                        <div onclick="ggbDistortVertex()" class="p-2.5 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 cursor-pointer transition">
+                            <span class="font-bold text-amber-600">Langkah 7:</span> Geser <strong>satu titik sudut</strong> segiempat (misal titik C) → Sudut & sisi berubah (<em>Tidak Sebangun</em>).
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Measurement Box -->
+                <div class="mt-4 p-3 rounded-xl bg-slate-900 text-slate-100 text-xs space-y-1.5">
+                    <div class="font-bold text-slate-300 border-b border-slate-700 pb-1 flex justify-between">
+                        <span>Pengukuran Real-Time</span>
+                        <span class="text-blue-400">1 kotak grid = 1 cm</span>
+                    </div>
+                    <div id="ggb-metrics" class="font-mono text-[11px] leading-relaxed text-slate-300">
+                        AB = 4.0 cm | BC = 2.0 cm<br>
+                        Sudut: ∠A=90°, ∠B=90°, ∠C=90°, ∠D=90°
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // TOGGLE JAWABAN STIMULUS
+        // ==========================================
+        function toggleAnswer(className, btn) {
+            const answers = document.querySelectorAll('.' + className);
+            const isHidden = answers[0].classList.contains('hidden');
+            answers.forEach(el => {
+                if (isHidden) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+            btn.textContent = isHidden ? '🙈 Sembunyikan Pembahasan' : '👁 Tampilkan Pembahasan';
+        }
+
+        // ==========================================
+        // TAB MANAGEMENT & RESPONSIVE CANVAS SETUP
+        // ==========================================
+        let currentTab = 'stim1';
+
+        function switchTab(tabId) {
+            currentTab = tabId;
+            const tabs = ['stim1', 'stim2', 'stim3', 'geogebra'];
+            
+            tabs.forEach(t => {
+                const view = document.getElementById('view-' + t);
+                const btn = document.getElementById('btn-' + t);
+                
+                if (t === tabId) {
+                    view.classList.remove('hidden');
+                    view.classList.add('grid');
+                    btn.classList.remove('tab-inactive');
+                    btn.classList.add('tab-active');
+                } else {
+                    view.classList.add('hidden');
+                    view.classList.remove('grid');
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('tab-inactive');
+                }
+            });
+
+            // Resize & render active canvas
+            resizeAllCanvases();
+        }
+
+        function setupCanvas(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return null;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            return { canvas, ctx, width: rect.width, height: rect.height };
+        }
+
+        function resizeAllCanvases() {
+            if (currentTab === 'stim1') drawStim1();
+            if (currentTab === 'stim2') drawStim2();
+            if (currentTab === 'stim3') drawStim3();
+            if (currentTab === 'geogebra') drawGgb();
+        }
+
+        window.addEventListener('resize', resizeAllCanvases);
+
+        // Helper: Draw Right Angle Symbol
+        function drawRightAngle(ctx, x, y, dx1, dy1, dx2, dy2, size = 10) {
+            ctx.save();
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x + dx1 * size, y + dy1 * size);
+            ctx.lineTo(x + (dx1 + dx2) * size, y + (dy1 + dy2) * size);
+            ctx.lineTo(x + dx2 * size, y + dy2 * size);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // ==========================================
+        // STIMULUS 1: DUA PERSEGI PANJANG SEBANGUN
+        // ==========================================
+        function drawStim1() {
+            const setup = setupCanvas('canvas-stim1');
+            if (!setup) return;
+            const { ctx, width, height } = setup;
+
+            const scaleFactor = parseFloat(document.getElementById('stim1-scale').value);
+            document.getElementById('stim1-scale-val').textContent = scaleFactor.toFixed(1) + 'x';
+            const overlay = document.getElementById('stim1-overlay').checked;
+
+            const unit = Math.min(width / 16, height / 10, 32); // px per cm
+            const wA = 4 * unit;
+            const hA = 2 * unit;
+            const wB = (4 * scaleFactor) * unit;
+            const hB = (2 * scaleFactor) * unit;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Posisi Bangun A & B
+            let xA, yA, xB, yB;
+            if (overlay) {
+                xB = (width - wB) / 2;
+                yB = (height - hB) / 2;
+                xA = xB;
+                yA = yB + hB - hA; // Ratakan pojok kiri bawah
+            } else {
+                const totalW = wA + wB + unit * 1.5;
+                xA = Math.max(20, (width - totalW) / 2);
+                yA = (height - hA) / 2;
+                xB = xA + wA + unit * 1.5;
+                yB = (height - hB) / 2;
+            }
+
+            // Gambar Bangun B (Biru) terlebih dahulu jika ditumpuk
+            ctx.fillStyle = 'rgba(59, 130, 246, 0.2)';
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 2.5;
+            ctx.fillRect(xB, yB, wB, hB);
+            ctx.strokeRect(xB, yB, wB, hB);
+
+            // Siku-siku B
+            drawRightAngle(ctx, xB, yB, 1, 0, 0, 1);
+            drawRightAngle(ctx, xB + wB, yB, -1, 0, 0, 1);
+            drawRightAngle(ctx, xB, yB + hB, 1, 0, 0, -1);
+            drawRightAngle(ctx, xB + wB, yB + hB, -1, 0, 0, -1);
+
+            // Label Bangun B
+            ctx.fillStyle = '#1d4ed8';
+            ctx.font = 'bold 13px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText(`Bangun B (${(4 * scaleFactor).toFixed(1)} cm × ${(2 * scaleFactor).toFixed(1)} cm)`, xB + wB / 2, yB - 10);
+            ctx.fillText(`${(4 * scaleFactor).toFixed(1)} cm`, xB + wB / 2, yB + hB + 18);
+            ctx.textAlign = 'left';
+            ctx.fillText(`${(2 * scaleFactor).toFixed(1)} cm`, xB + wB + 8, yB + hB / 2 + 4);
+
+            // Gambar Bangun A (Hijau/Emerald)
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.3)';
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 2.5;
+            ctx.fillRect(xA, yA, wA, hA);
+            ctx.strokeRect(xA, yA, wA, hA);
+
+            drawRightAngle(ctx, xA, yA, 1, 0, 0, 1, 8);
+            drawRightAngle(ctx, xA + wA, yA + hA, -1, 0, 0, -1, 8);
+
+            // Label Bangun A
+            ctx.fillStyle = '#047857';
+            ctx.font = 'bold 12px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText('Bangun A', xA + wA / 2, yA + hA / 2 + 4);
+            if (!overlay) {
+                ctx.fillText('4 cm', xA + wA / 2, yA + hA + 16);
+                ctx.textAlign = 'right';
+                ctx.fillText('2 cm', xA - 6, yA + hA / 2 + 4);
+            }
+        }
+
+        // ==========================================
+        // STIMULUS 2: DUA SEGITIGA SEBANGUN
+        // ==========================================
+        function drawStim2() {
+            const setup = setupCanvas('canvas-stim2');
+            if (!setup) return;
+            const { ctx, width, height } = setup;
+
+            const k = parseFloat(document.getElementById('stim2-scale').value);
+            document.getElementById('stim2-scale-val').textContent = k.toFixed(1) + 'x';
+            const showAngles = document.getElementById('stim2-angles').checked;
+
+            const unit = Math.min(width / 16, height / 11, 28);
+            ctx.clearRect(0, 0, width, height);
+
+            // Segitiga A: alas 4, tinggi 3, miring 5
+            const baseA = 4 * unit;
+            const heightA = 3 * unit;
+            // Segitiga B: alas 4k, tinggi 3k, miring 5k
+            const baseB = 4 * k * unit;
+            const heightB = 3 * k * unit;
+
+            const startX_A = Math.max(40, (width - (baseA + baseB + unit * 2)) / 2);
+            const groundY = height - 45;
+
+            // Fungsi bantu menggambar segitiga siku-siku
+            function drawRightTriangle(x, y, b, h, colorFill, colorStroke, label, sAlas, sTinggi, sMiring) {
+                ctx.beginPath();
+                ctx.moveTo(x, y); // Siku-siku di kiri bawah
+                ctx.lineTo(x + b, y); // Kanan bawah
+                ctx.lineTo(x, y - h); // Atas
+                ctx.closePath();
+
+                ctx.fillStyle = colorFill;
+                ctx.fill();
+                ctx.strokeStyle = colorStroke;
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                drawRightAngle(ctx, x, y, 1, 0, 0, -1, 10);
+
+                // Label sisi
+                ctx.fillStyle = colorStroke;
+                ctx.font = 'bold 12px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${sAlas} cm`, x + b / 2, y + 18);
+                ctx.textAlign = 'right';
+                ctx.fillText(`${sTinggi} cm`, x - 8, y - h / 2);
+                ctx.textAlign = 'left';
+                ctx.fillText(`${sMiring} cm`, x + b / 2 + 8, y - h / 2 - 4);
+
+                // Judul bangun
+                ctx.textAlign = 'center';
+                ctx.fillText(label, x + b / 3, y - h / 3 + 5);
+
+                if (showAngles) {
+                    ctx.font = '10px Inter';
+                    ctx.fillStyle = '#475569';
+                    ctx.fillText('90°', x + 18, y - 6);
+                    ctx.fillText('36.9°', x + b - 28, y - 6);
+                    ctx.fillText('53.1°', x + 16, y - h + 22);
+                }
+            }
+
+            drawRightTriangle(startX_A, groundY, baseA, heightA, 'rgba(16, 185, 129, 0.25)', '#059669', '△A', '4', '3', '5');
+            
+            const startX_B = startX_A + baseA + unit * 2;
+            drawRightTriangle(
+                startX_B, groundY, baseB, heightB, 
+                'rgba(99, 102, 241, 0.22)', '#4f46e5', '△B',
+                (4 * k).toFixed(1), (3 * k).toFixed(1), (5 * k).toFixed(1)
+            );
+        }
+
+        // ==========================================
+        // STIMULUS 3: TIDAK SEBANGUN (UBAH PANJANG SAJA)
+        // ==========================================
+        function drawStim3() {
+            const setup = setupCanvas('canvas-stim3');
+            if (!setup) return;
+            const { ctx, width, height } = setup;
+
+            const lenB = parseFloat(document.getElementById('stim3-length').value);
+            document.getElementById('stim3-length-val').textContent = lenB + ' cm';
+
+            const unit = Math.min(width / 14, height / 8, 36);
+            ctx.clearRect(0, 0, width, height);
+
+            const wA = 4 * unit;
+            const hA = 2 * unit;
+            const wB = lenB * unit;
+            const hB = 2 * unit; // Lebar tetap 2 cm!
+
+            const xA = (width - wA) / 2;
+            const yA = height * 0.22;
+            const xB = (width - wB) / 2;
+            const yB = height * 0.58;
+
+            // Bangun A (4 x 2)
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+            ctx.strokeStyle = '#059669';
+            ctx.lineWidth = 2.5;
+            ctx.fillRect(xA, yA, wA, hA);
+            ctx.strokeRect(xA, yA, wA, hA);
+            drawRightAngle(ctx, xA, yA, 1, 0, 0, 1, 8);
+
+            ctx.fillStyle = '#047857';
+            ctx.font = 'bold 12px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText('Bangun A (4 cm × 2 cm) — Rasio p:l = 2 : 1', xA + wA / 2, yA - 10);
+            ctx.fillText('4 cm', xA + wA / 2, yA + hA + 16);
+            ctx.textAlign = 'right';
+            ctx.fillText('2 cm', xA - 8, yA + hA / 2 + 4);
+
+            // Bangun B (lenB x 2)
+            const isSimilar = (lenB === 4);
+            ctx.fillStyle = isSimilar ? 'rgba(16, 185, 129, 0.25)' : 'rgba(244, 63, 94, 0.22)';
+            ctx.strokeStyle = isSimilar ? '#059669' : '#e11d48';
+            ctx.lineWidth = 2.5;
+            ctx.fillRect(xB, yB, wB, hB);
+            ctx.strokeRect(xB, yB, wB, hB);
+            drawRightAngle(ctx, xB, yB, 1, 0, 0, 1, 8);
+
+            ctx.fillStyle = isSimilar ? '#047857' : '#be123c';
+            ctx.textAlign = 'center';
+            const ratioText = (lenB / 2).toFixed(2);
+            ctx.fillText(`Bangun B (${lenB} cm × 2 cm) — Rasio p:l = ${ratioText} : 1`, xB + wB / 2, yB - 10);
+            ctx.fillText(`${lenB} cm`, xB + wB / 2, yB + hB + 16);
+            ctx.textAlign = 'right';
+            ctx.fillText('2 cm (Tetap)', xB - 8, yB + hB / 2 + 4);
+        }
+
+        // ==========================================
+        // SIMULASI GEOGEBRA INTERAKTIF (LANGKAH 1-7)
+        // ==========================================
+        const GRID_PX = 40; // 1 grid besar = 40px = 1 cm
+        let ggbPoints = [];
+        let ggbInitialRef = [];
+        let ggbCopyPoints = null;
+        let draggingPoint = null;
+        let draggingShape = null;
+        let dragOffset = { x: 0, y: 0 };
+
+        function initGgbPoints() {
+            // Persegi panjang awal 4 cm x 2 cm di koordinat grid
+            const startX = 120;
+            const startY = 120;
+            const w = 4 * GRID_PX;
+            const h = 2 * GRID_PX;
+
+            ggbPoints = [
+                { label: 'A', x: startX, y: startY },
+                { label: 'B', x: startX + w, y: startY },
+                { label: 'C', x: startX + w, y: startY + h },
+                { label: 'D', x: startX, y: startY + h }
+            ];
+            ggbInitialRef = JSON.parse(JSON.stringify(ggbPoints));
+            ggbCopyPoints = null;
+        }
+
+        function resetGgb() {
+            initGgbPoints();
+            updateGgbStatus('Langkah 1–2: Persegi panjang awal ABCD (4 cm × 2 cm) dibuat.', 'BANGUN AWAL', 'emerald');
+            drawGgb();
+        }
+
+        function highlightStep3() {
+            updateGgbStatus('Langkah 3: Silakan klik & tarik titik sudut (A,B,C,D) atau tarik bagian dalam bangun untuk menggesernya.', 'MODE MOVE AKTIF', 'blue');
+            drawGgb();
+        }
+
+        // Langkah 4: Ubah panjang & lebar dengan faktor skala sama
+        function ggbUniformScale(factor) {
+            const cx = ggbPoints[0].x;
+            const cy = ggbPoints[0].y;
+            ggbPoints.forEach(p => {
+                p.x = cx + (p.x - cx) * factor;
+                p.y = cy + (p.y - cy) * factor;
+            });
+            updateGgbStatus(`Langkah 4: Panjang & lebar dikalikan faktor skala sama (${factor}x). Bentuk tetap proporsional!`, 'SEBANGUN (A ~ A\')', 'emerald');
+            drawGgb();
+        }
+
+        // Langkah 5: Ubah panjang saja tanpa lebar
+        function ggbStretchLength() {
+            // Geser titik B dan C ke kanan sejauh 2 cm (80px)
+            ggbPoints[1].x += 2 * GRID_PX;
+            ggbPoints[2].x += 2 * GRID_PX;
+            updateGgbStatus('Langkah 5: Panjang ditambah 2 cm tanpa mengubah lebar. Proporsi bangun berubah menjadi lebih lonjong!', 'TIDAK SEBANGUN', 'rose');
+            drawGgb();
+        }
+
+        // Langkah 6: Buat salinan bangun & geser
+        function ggbDuplicate() {
+            ggbCopyPoints = ggbPoints.map(p => ({
+                label: p.label + "'",
+                x: p.x + 3 * GRID_PX,
+                y: p.y + 2 * GRID_PX
+            }));
+            updateGgbStatus('Langkah 6: Salinan bangun (A\'B\'C\'D\') dibuat dan digeser diagonal. Anda juga bisa menggeser salinan ini!', 'KONGRUEN & SEBANGUN', 'indigo');
+            drawGgb();
+        }
+
+        // Langkah 7: Geser salah satu titik sudut segiempat
+        function ggbDistortVertex() {
+            ggbPoints[2].x += 1.5 * GRID_PX;
+            ggbPoints[2].y += 1.2 * GRID_PX;
+            updateGgbStatus('Langkah 7: Titik sudut C digeser! Panjang sisi dan besar sudut berubah, bentuk awal tidak dipertahankan.', 'TIDAK SEBANGUN', 'amber');
+            drawGgb();
+        }
+
+        function updateGgbStatus(text, badgeText, color) {
+            document.getElementById('ggb-status-text').textContent = text;
+            const badge = document.getElementById('ggb-relation-badge');
+            badge.textContent = badgeText;
+            
+            const colorMap = {
+                emerald: 'bg-emerald-600',
+                blue: 'bg-blue-600',
+                rose: 'bg-rose-600',
+                indigo: 'bg-indigo-600',
+                amber: 'bg-amber-600'
+            };
+            badge.className = `px-2.5 py-0.5 rounded text-white font-bold ${colorMap[color] || 'bg-slate-700'}`;
+        }
+
+        function dist(p1, p2) {
+            return Math.hypot(p2.x - p1.x, p2.y - p1.y) / GRID_PX;
+        }
+
+        function calcAngle(A, B, C) {
+            const AB = Math.hypot(B.x - A.x, B.y - A.y);
+            const BC = Math.hypot(B.x - C.x, B.y - C.y);
+            const AC = Math.hypot(C.x - A.x, C.y - A.y);
+            if (AB === 0 || BC === 0) return 0;
+            const cosB = (AB * AB + BC * BC - AC * AC) / (2 * AB * BC);
+            return Math.round(Math.acos(Math.max(-1, Math.min(1, cosB))) * (180 / Math.PI));
+        }
+
+        function drawGgb() {
+            const setup = setupCanvas('canvas-ggb');
+            if (!setup) return;
+            const { ctx, width, height } = setup;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. Gambar Bayangan Referensi Awal (Putus-putus abu-abu)
+            if (ggbInitialRef.length === 4) {
+                ctx.save();
+                ctx.setLineDash([6, 4]);
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(ggbInitialRef[0].x, ggbInitialRef[0].y);
+                for (let i = 1; i < 4; i++) ctx.lineTo(ggbInitialRef[i].x, ggbInitialRef[i].y);
+                ctx.closePath();
+                ctx.stroke();
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '11px Inter';
+                ctx.fillText('Referensi Awal (4×2)', ggbInitialRef[0].x, ggbInitialRef[0].y - 8);
+                ctx.restore();
+            }
+
+            // Helper gambar poligon interaktif
+            function drawPolygon(pts, fill, stroke, pointColor) {
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+                ctx.closePath();
+
+                ctx.fillStyle = fill;
+                ctx.fill();
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Label panjang sisi
+                ctx.fillStyle = stroke;
+                ctx.font = 'bold 11px Inter';
+                ctx.textAlign = 'center';
+                for (let i = 0; i < pts.length; i++) {
+                    const p1 = pts[i];
+                    const p2 = pts[(i + 1) % pts.length];
+                    const midX = (p1.x + p2.x) / 2;
+                    const midY = (p1.y + p2.y) / 2;
+                    const d = dist(p1, p2).toFixed(1);
+                    ctx.fillText(`${d} cm`, midX, midY - 6);
+                }
+
+                // Titik Sudut (Draggable Handles)
+                pts.forEach(p => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+                    ctx.fillStyle = pointColor;
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 13px Inter';
+                    ctx.fillText(p.label, p.x - 12, p.y - 10);
+                });
+            }
+
+            // 2. Gambar Bangun Utama ABCD
+            drawPolygon(ggbPoints, 'rgba(37, 99, 235, 0.22)', '#2563eb', '#1d4ed8');
+
+            // 3. Gambar Bangun Salinan A'B'C'D' (Jika ada)
+            if (ggbCopyPoints) {
+                drawPolygon(ggbCopyPoints, 'rgba(16, 185, 129, 0.25)', '#059669', '#047857');
+            }
+
+            // Update Real-time Metrics
+            const ab = dist(ggbPoints[0], ggbPoints[1]).toFixed(1);
+            const bc = dist(ggbPoints[1], ggbPoints[2]).toFixed(1);
+            const cd = dist(ggbPoints[2], ggbPoints[3]).toFixed(1);
+            const da = dist(ggbPoints[3], ggbPoints[0]).toFixed(1);
+
+            const angA = calcAngle(ggbPoints[3], ggbPoints[0], ggbPoints[1]);
+            const angB = calcAngle(ggbPoints[0], ggbPoints[1], ggbPoints[2]);
+            const angC = calcAngle(ggbPoints[1], ggbPoints[2], ggbPoints[3]);
+            const angD = calcAngle(ggbPoints[2], ggbPoints[3], ggbPoints[0]);
+
+            document.getElementById('ggb-metrics').innerHTML = 
+                `Sisi: AB=${ab}cm, BC=${bc}cm, CD=${cd}cm, DA=${da}cm<br>` +
+                `Sudut: ∠A=${angA}°, ∠B=${angB}°, ∠C=${angC}°, ∠D=${angD}°`;
+        }
+
+        // ==========================================
+        // INTERAKSI MOUSE & TOUCH PADA KANVAS GEOGEBRA
+        // ==========================================
+        const ggbCanvas = document.getElementById('canvas-ggb');
+
+        function getPointerPos(e) {
+            const rect = ggbCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function isPointInPoly(pt, poly) {
+            let inside = false;
+            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                const xi = poly[i].x, yi = poly[i].y;
+                const xj = poly[j].x, yj = poly[j].y;
+                const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
+                    (pt.x < (xj - xi) * (pt.y - yi) / (yj - yi) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        }
+
+        function handleGgbDown(e) {
+            const pos = getPointerPos(e);
+            const hitRadius = 18;
+
+            // Cek titik sudut bangun utama
+            for (let p of ggbPoints) {
+                if (Math.hypot(p.x - pos.x, p.y - pos.y) <= hitRadius) {
+                    draggingPoint = p;
+                    return;
+                }
+            }
+            // Cek titik sudut bangun salinan
+            if (ggbCopyPoints) {
+                for (let p of ggbCopyPoints) {
+                    if (Math.hypot(p.x - pos.x, p.y - pos.y) <= hitRadius) {
+                        draggingPoint = p;
+                        return;
+                    }
+                }
+                if (isPointInPoly(pos, ggbCopyPoints)) {
+                    draggingShape = ggbCopyPoints;
+                    dragOffset = { x: pos.x, y: pos.y };
+                    return;
+                }
+            }
+            // Cek drag seluruh bangun utama
+            if (isPointInPoly(pos, ggbPoints)) {
+                draggingShape = ggbPoints;
+                dragOffset = { x: pos.x, y: pos.y };
+            }
+        }
+
+        function handleGgbMove(e) {
+            if (!draggingPoint && !draggingShape) return;
+            e.preventDefault();
+            const pos = getPointerPos(e);
+
+            if (draggingPoint) {
+                draggingPoint.x = Math.max(15, Math.min(ggbCanvas.clientWidth - 15, pos.x));
+                draggingPoint.y = Math.max(15, Math.min(ggbCanvas.clientHeight - 15, pos.y));
+                updateGgbStatus('Titik ' + draggingPoint.label + ' digeser! Amati perubahan ukuran sisi dan besar sudutnya.', 'DIMANIPULASI MANUAL', 'amber');
+                drawGgb();
+            } else if (draggingShape) {
+                const dx = pos.x - dragOffset.x;
+                const dy = pos.y - dragOffset.y;
+                draggingShape.forEach(p => {
+                    p.x += dx;
+                    p.y += dy;
+                });
+                dragOffset = { x: pos.x, y: pos.y };
+                updateGgbStatus('Bangun digeser (Translasi). Ukuran sisi dan sudut tetap sama (Kongruen).', 'DIGESER / TRANSLASI', 'indigo');
+                drawGgb();
+            }
+        }
+
+        function handleGgbUp() {
+            draggingPoint = null;
+            draggingShape = null;
+        }
+
+        ggbCanvas.addEventListener('mousedown', handleGgbDown);
+        window.addEventListener('mousemove', handleGgbMove);
+        window.addEventListener('mouseup', handleGgbUp);
+
+        ggbCanvas.addEventListener('touchstart', handleGgbDown, { passive: false });
+        window.addEventListener('touchmove', handleGgbMove, { passive: false });
+        window.addEventListener('touchend', handleGgbUp);
+
+        // Initialize on Load
+        window.onload = function() {
+            initGgbPoints();
+            switchTab('stim1');
+        };
+    </script>
+</body>
+</html>
